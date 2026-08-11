@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dijkstra 3D — Shortest Path Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__threeFailed = true;"></script>
+<style>
+  :root{
+    --bg:#0A0E14; --panel:#12161F; --panel-2:#161B26; --border:#232A38;
+    --text:#E9EDF5; --muted:#7C8699; --dim:#4A5568;
+    --amber:#F2A93B; --teal:#34D1B0; --red:#E5556B; --blue:#5B8DEF; --violet:#C77DFF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(91,141,239,0.08), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(199,125,255,0.07), transparent 40%),
+      var(--bg);
+    color:var(--text); font-family:'Inter',sans-serif; min-height:100vh;
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:980px;margin:0 auto;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:2px;color:var(--amber);text-transform:uppercase;margin-bottom:10px;}
+  h1{font-size:32px;font-weight:800;margin:0 0 8px;letter-spacing:-0.5px;}
+  .sub{color:var(--muted);font-size:15px;line-height:1.6;max-width:700px;margin-bottom:24px;}
+  .sub code{font-family:'JetBrains Mono',monospace;background:var(--panel-2);border:1px solid var(--border);padding:1px 6px;border-radius:4px;color:var(--blue);font-size:13px;}
+
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;}
+  h3.pt{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:0 0 14px;font-family:'JetBrains Mono',monospace;}
+
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.grow{flex:1 1 280px;}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .field textarea, .field select{background:var(--panel-2);border:1px solid var(--border);color:var(--text);padding:9px 10px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:13px;width:100%;}
+  .field textarea{resize:vertical;min-height:90px;}
+  .field select:focus, .field textarea:focus{outline:2px solid var(--blue);outline-offset:1px;}
+  .checkline{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--muted);padding-bottom:9px;}
+  .checkline input{width:16px;height:16px;accent-color:var(--amber);}
+
+  button{font-family:'Inter',sans-serif;font-weight:600;font-size:13px;border-radius:8px;padding:9px 13px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);cursor:pointer;transition:transform .08s ease,border-color .15s ease;}
+  button:hover{border-color:var(--dim);transform:translateY(-1px);}
+  button:active{transform:translateY(0);}
+  button.primary{background:var(--amber);border-color:var(--amber);color:#1A1200;}
+  button.primary:hover{filter:brightness(1.08);}
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+  .note{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);margin-top:10px;min-height:16px;}
+
+  .canvas-wrap{position:relative;width:100%;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 30%, rgba(91,141,239,.08), rgba(0,0,0,0) 70%);border:1px solid var(--border);touch-action:none;cursor:grab;}
+  .canvas-wrap:active{cursor:grabbing;}
+  .label-layer{position:absolute;inset:0;pointer-events:none;}
+  .node-label3d{position:absolute;transform:translate(-50%,-135%);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;background:rgba(13,17,26,.88);border:1px solid var(--border);white-space:nowrap;color:var(--text);transition:color .2s,border-color .2s;}
+  .edge-label3d{position:absolute;transform:translate(-50%,-50%);font-family:'JetBrains Mono',monospace;font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(13,17,26,.75);color:var(--dim);white-space:nowrap;}
+  .hint{position:absolute;bottom:10px;left:10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);background:rgba(10,14,20,.65);padding:4px 9px;border-radius:6px;}
+
+  .formula{font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.85;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;white-space:pre-wrap;}
+  .formula .k{color:var(--muted);} .formula .v{color:var(--amber);font-weight:600;} .formula .r{color:var(--teal);font-weight:700;} .formula .p{color:var(--violet);font-weight:700;}
+
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:720px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+  .log{max-height:200px;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:6px;}
+  .log-item{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);border-left:2px solid var(--border);padding:2px 0 2px 9px;}
+  .log-item.active{color:var(--text);border-left-color:var(--amber);}
+  .log-item .n{color:var(--dim);margin-right:5px;}
+
+  .stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;}
+  .stat:last-child{border-bottom:none;}
+  .stat .l{color:var(--muted);} .stat .v{font-family:'JetBrains Mono',monospace;font-weight:600;}
+
+  .banner{padding:12px 15px;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;margin-bottom:14px;display:none;}
+  .banner.show{display:block;}
+  .banner.ok{background:rgba(199,125,255,.12);border:1px solid var(--violet);color:var(--violet);}
+  .banner.no{background:rgba(229,85,107,.12);border:1px solid var(--red);color:var(--red);}
+
+  table.mini{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:12.5px;}
+  table.mini th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border);text-transform:uppercase;font-size:10px;letter-spacing:.5px;}
+  table.mini td{padding:6px 8px;border-bottom:1px solid var(--border);}
+  table.mini tr.current td{color:var(--amber);font-weight:700;}
+  table.mini tr.visited td{color:var(--teal);}
+  table.mini tr.pathrow td{color:var(--violet);font-weight:700;}
+
+  .pq-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .pq-chip{font-family:'JetBrains Mono',monospace;font-size:12px;padding:5px 9px;border-radius:7px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted);}
+  .pq-chip.next{background:var(--amber);border-color:var(--amber);color:#1A1200;font-weight:700;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+
+  .foot{margin-top:26px;color:var(--dim);font-size:12px;text-align:center;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">// shortest paths, in three dimensions</div>
+  <h1>Dijkstra 3D</h1>
+  <p class="sub">
+    A min-priority queue always pulls the closest unvisited vertex next, locking in its shortest
+    distance, then relaxes its neighbors. Drag to orbit the graph, scroll to zoom, and step through
+    to watch <code>dist[]</code> settle vertex by vertex.
+  </p>
+
+  <div class="panel">
+    <h3 class="pt">Graph</h3>
+    <div class="controls">
+      <div class="field grow">
+        <label for="edgesIn">Edges — one per line: <code style="background:var(--panel-2);border:1px solid var(--border);padding:1px 5px;border-radius:4px;">U V weight</code></label>
+        <textarea id="edgesIn">A B 4
+A C 1
+C B 2
+B D 5
+C D 8
+D E 3
+C E 10
+E F 2
+D F 6</textarea>
+      </div>
+      <div class="field">
+        <label for="sourceSel">Source</label>
+        <select id="sourceSel"></select>
+      </div>
+      <div class="field">
+        <label for="targetSel">Target</label>
+        <select id="targetSel"></select>
+      </div>
+    </div>
+    <div class="controls" style="margin-top:10px;">
+      <div class="checkline"><input type="checkbox" id="directedChk"> directed graph</div>
+      <button id="loadBtn" class="primary">Load graph</button>
+      <button id="randomBtn">Random graph</button>
+    </div>
+    <div class="note" id="loadNote"></div>
+  </div>
+
+  <div class="panel">
+    <div class="controls" style="margin-bottom:14px;">
+      <button id="stepBtn">Step ▸</button>
+      <button id="autoBtn">Auto-play ▸</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+    <div id="banner" class="banner"></div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="label-layer" id="labelLayer"></div>
+      <div class="hint">drag to rotate · scroll to zoom</div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#F2A93B;"></span>current (just extracted)</span>
+      <span><span class="dot" style="background:#34D1B0;"></span>visited</span>
+      <span><span class="dot" style="background:#5B8DEF;"></span>frontier (dist known)</span>
+      <span><span class="dot" style="background:#4A5568;"></span>unreached</span>
+      <span><span class="dot" style="background:#C77DFF;"></span>current shortest path to target</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 class="pt">Live derivation</h3>
+    <div class="formula" id="formula">Load a graph and step through to see EXTRACT_MIN and relaxations happen.</div>
+  </div>
+
+  <div class="panel">
+    <h3 class="pt">RECONSTRUCT_PATH(prev, source, target)</h3>
+    <div class="formula" id="pathBox">—</div>
+  </div>
+
+  <div class="panel">
+    <h3 class="pt">Priority queue — (dist, vertex), min first</h3>
+    <div class="pq-row" id="pqRow"></div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel">
+      <h3 class="pt">dist[ ] / prev[ ] / visited</h3>
+      <table class="mini" id="distTable"></table>
+    </div>
+    <div class="panel">
+      <h3 class="pt">Stats</h3>
+      <div class="stat"><span class="l">Vertices extracted</span><span class="v" id="statExtract">—</span></div>
+      <div class="stat"><span class="l">Relaxations</span><span class="v" id="statRelax">—</span></div>
+      <div class="stat"><span class="l">Stale pops (lazy deletion)</span><span class="v" id="statStale">—</span></div>
+      <div class="stat"><span class="l">Complexity</span><span class="v">O(E log V)</span></div>
+    </div>
+  </div>
+
+  <div class="panel"><h3 class="pt">Step log</h3><div class="log" id="log"></div></div>
+
+  <div class="foot">Binary-heap Dijkstra: O(E log V) · negative weights aren't supported (same as the algorithm itself)</div>
+</div>
+
+<script>
+/* ============================================================
+   PURE ALGORITHM LOGIC (no DOM / THREE — kept separate & testable)
+   ============================================================ */
+function parseGraph(raw, directed){
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  const nodes = [];
+  const edges = [];
+  for (const line of lines){
+    const parts = line.split(/[\s,]+/).filter(Boolean);
+    if (parts.length < 3) throw new Error(`Can't parse line "${line}" — expected "U V weight".`);
+    const [u, v, wRaw] = parts;
+    const w = Number(wRaw);
+    if (Number.isNaN(w)) throw new Error(`Weight "${wRaw}" in line "${line}" isn't a number.`);
+    if (w < 0) throw new Error(`Negative weight (${w}) on "${line}" — Dijkstra requires non-negative weights.`);
+    if (u === v) throw new Error(`Self-loop on "${u}" isn't supported.`);
+    if (!nodes.includes(u)) nodes.push(u);
+    if (!nodes.includes(v)) nodes.push(v);
+    edges.push({u, v, w});
+  }
+  if (nodes.length < 2) throw new Error('Need at least 2 vertices.');
+  return {nodes, edges};
+}
+
+function buildAdj(nodes, edges, directed){
+  const adj = {}; nodes.forEach(n => adj[n] = []);
+  edges.forEach(e => {
+    adj[e.u].push({v:e.v, w:e.w});
+    if (!directed) adj[e.v].push({v:e.u, w:e.w});
+  });
+  return adj;
+}
+
+function computeDijkstraSteps(nodes, adj, source){
+  const dist = {}; nodes.forEach(n => dist[n] = Infinity); dist[source] = 0;
+  const prev = {}; nodes.forEach(n => prev[n] = null);
+  const visited = new Set();
+  let pq = [{d:0, u:source}];
+  const steps = [];
+  let guard = 0;
+
+  while (pq.length && guard++ < 20000){
+    pq.sort((a,b) => a.d - b.d);
+    const {d, u} = pq.shift();
+    if (visited.has(u)){
+      steps.push({type:'stale', u, d, pq:[...pq], dist:{...dist}, prev:{...prev}, visited:new Set(visited)});
+      continue;
+    }
+    visited.add(u);
+    steps.push({type:'extract', u, d, pq:[...pq], dist:{...dist}, prev:{...prev}, visited:new Set(visited)});
+
+    for (const {v, w} of (adj[u] || [])){
+      if (!visited.has(v) && dist[u] + w < dist[v]){
+        dist[v] = dist[u] + w;
+        prev[v] = u;
+        pq.push({d: dist[v], u: v});
+        steps.push({type:'relax', u, v, w, newDist:dist[v], pq:[...pq], dist:{...dist}, prev:{...prev}, visited:new Set(visited)});
+      }
+    }
+  }
+  return steps;
+}
+
+function reconstructPath(prev, source, target){
+  const path = [];
+  let node = target;
+  while (node !== null && node !== undefined){
+    path.unshift(node);
+    node = prev[node];
+  }
+  if (path[0] === source) return path;
+  return [];
+}
+
+/* ============================================================
+   APP STATE
+   ============================================================ */
+const $ = id => document.getElementById(id);
+let NODES = [], EDGES = [], ADJ = {}, DIRECTED = false;
+let SOURCE = null, TARGET = null;
+let steps = [], cursor = -1;
+let autoTimer = null;
+
+/* ============================================================
+   3D SCENE
+   ============================================================ */
+let scene, camera, renderer, canvasWrap, labelLayer;
+let nodeMeshes = {}, nodeLabels = {}, edgeMeshes = {}, edgeLabels = {};
+let camState = {theta: 0.9, phi: 1.15, radius: 380};
+let positions3D = {};
+let sceneReady = false;
+
+function fibonacciSphere(nodes, radius){
+  const n = nodes.length;
+  const pos = {};
+  const offset = 2 / n;
+  const increment = Math.PI * (3 - Math.sqrt(5));
+  nodes.forEach((node, i) => {
+    const y = ((i * offset) - 1) + (offset / 2);
+    const r = Math.sqrt(Math.max(0, 1 - y*y));
+    const phi = (i % n) * increment;
+    const x = Math.cos(phi) * r;
+    const z = Math.sin(phi) * r;
+    pos[node] = new THREE.Vector3(x*radius, y*radius, z*radius);
+  });
+  return pos;
+}
+
+function initScene(){
+  canvasWrap = $('canvasWrap');
+  labelLayer = $('labelLayer');
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(45, 1, 1, 3000);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setClearColor(0x000000, 0);
+  canvasWrap.insertBefore(renderer.domElement, labelLayer);
+
+  scene.add(new THREE.AmbientLight(0x8891a8, 1.0));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.85);
+  dl.position.set(250, 320, 220);
+  scene.add(dl);
+  const dl2 = new THREE.DirectionalLight(0x5b8def, 0.25);
+  dl2.position.set(-250, -150, -200);
+  scene.add(dl2);
+
+  resizeRenderer();
+  window.addEventListener('resize', resizeRenderer);
+
+  let dragging = false, lastX = 0, lastY = 0;
+  const dom = renderer.domElement;
+  dom.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    camState.theta -= dx * 0.008;
+    camState.phi -= dy * 0.008;
+    camState.phi = Math.max(0.2, Math.min(Math.PI - 0.2, camState.phi));
+    updateCameraPos();
+  });
+  dom.addEventListener('wheel', e => {
+    e.preventDefault();
+    camState.radius += e.deltaY * 0.4;
+    camState.radius = Math.max(140, Math.min(900, camState.radius));
+    updateCameraPos();
+  }, {passive:false});
+
+  updateCameraPos();
+  animate();
+}
+
+function updateCameraPos(){
+  camera.position.x = camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+  camera.position.y = camState.radius * Math.cos(camState.phi);
+  camera.position.z = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+  camera.lookAt(0, 0, 0);
+}
+
+function resizeRenderer(){
+  const w = canvasWrap.clientWidth || 600;
+  const h = Math.round(w * 0.7);
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  canvasWrap.style.height = h + 'px';
+}
+
+function edgeKey(a, b){ return [a, b].sort().join('|'); }
+
+function clearGraphObjects(){
+  sceneReady = false;
+  Object.values(nodeMeshes).forEach(m => scene.remove(m));
+  Object.values(edgeMeshes).forEach(m => scene.remove(m));
+  Object.values(nodeLabels).forEach(el => el.remove());
+  Object.values(edgeLabels).forEach(el => el.remove());
+  nodeMeshes = {}; nodeLabels = {}; edgeMeshes = {}; edgeLabels = {};
+}
+
+function buildGraphObjects(){
+  clearGraphObjects();
+  positions3D = fibonacciSphere(NODES, 160);
+
+  EDGES.forEach((e, i) => {
+    const p1 = positions3D[e.u], p2 = positions3D[e.v];
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const length = dir.length();
+    const geo = new THREE.CylinderGeometry(1.6, 1.6, length, 8);
+    const mat = new THREE.MeshStandardMaterial({color:0x2a3245, transparent:true, opacity:0.5, roughness:0.6, metalness:0.1});
+    const mesh = new THREE.Mesh(geo, mat);
+    const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+    mesh.position.copy(mid);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
+    scene.add(mesh);
+    edgeMeshes[i] = mesh;
+
+    const label = document.createElement('div');
+    label.className = 'edge-label3d';
+    label.textContent = e.w;
+    labelLayer.appendChild(label);
+    edgeLabels[i] = {el:label, mid};
+  });
+
+  NODES.forEach(n => {
+    const geo = new THREE.SphereGeometry(13, 24, 24);
+    const mat = new THREE.MeshStandardMaterial({color:0x384258, roughness:0.45, metalness:0.15, emissive:0x000000});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(positions3D[n]);
+    scene.add(mesh);
+    nodeMeshes[n] = mesh;
+
+    const label = document.createElement('div');
+    label.className = 'node-label3d';
+    label.textContent = n;
+    labelLayer.appendChild(label);
+    nodeLabels[n] = label;
+  });
+  sceneReady = true;
+}
+
+const STATE_COLOR = {
+  neutral:  {color:0x384258, emissive:0x000000, scale:1,    label:'var(--text)'},
+  frontier: {color:0x3f6fb0, emissive:0x0d2140, scale:1.05, label:'var(--blue)'},
+  visited:  {color:0x2fae95, emissive:0x0a3128, scale:1.05, label:'var(--teal)'},
+  current:  {color:0xF2A93B, emissive:0x5c3600, scale:1.28, label:'var(--amber)'},
+  path:     {color:0xC77DFF, emissive:0x3d1461, scale:1.22, label:'var(--violet)'},
+};
+const EDGE_COLOR = {
+  normal: {color:0x2a3245, opacity:0.45, emissive:0x000000},
+  relax:  {color:0x5B8DEF, opacity:0.95, emissive:0x14294a},
+  path:   {color:0xC77DFF, opacity:1.0,  emissive:0x3d1461},
+};
+
+function applyGraphState(){
+  const state = cursor >= 0 ? steps[cursor] : null;
+  const path = state ? reconstructPath(state.prev, SOURCE, TARGET) : [];
+  const pathEdgeKeys = new Set();
+  for (let i = 0; i < path.length - 1; i++) pathEdgeKeys.add(edgeKey(path[i], path[i+1]));
+
+  NODES.forEach(n => {
+    let cls = 'neutral';
+    if (state){
+      if (state.type === 'extract' && state.u === n) cls = 'current';
+      else if (state.visited.has(n)) cls = 'visited';
+      else if (state.dist[n] < Infinity) cls = 'frontier';
+    }
+    if (path.includes(n) && cls !== 'current') cls = 'path';
+    const c = STATE_COLOR[cls];
+    const mesh = nodeMeshes[n];
+    if (!mesh) return;
+    mesh.material.color.setHex(c.color);
+    mesh.material.emissive.setHex(c.emissive);
+    mesh.scale.setScalar(c.scale);
+
+    const distVal = state ? state.dist[n] : Infinity;
+    const label = nodeLabels[n];
+    if (!label) return;
+    label.textContent = `${n} · ${distVal === Infinity ? '∞' : distVal}`;
+    label.style.color = c.label;
+    label.style.borderColor = cls === 'neutral' ? 'var(--border)' : c.label;
+  });
+
+  EDGES.forEach((e, i) => {
+    const pairKey = edgeKey(e.u, e.v);
+    let cls = 'normal';
+    if (state && state.type === 'relax' && ((state.u===e.u && state.v===e.v) || (state.u===e.v && state.v===e.u))) cls = 'relax';
+    if (pathEdgeKeys.has(pairKey)) cls = cls === 'relax' ? 'relax' : 'path';
+    const c = EDGE_COLOR[cls];
+    const mesh = edgeMeshes[i];
+    if (!mesh) return;
+    mesh.material.color.setHex(c.color);
+    mesh.material.emissive.setHex(c.emissive);
+    mesh.material.opacity = c.opacity;
+  });
+}
+
+function updateLabelPositions(){
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  NODES.forEach(n => {
+    const v = positions3D[n].clone().project(camera);
+    const el = nodeLabels[n];
+    if (!el){ return; }
+    if (v.z > 1){ el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.style.left = ((v.x*0.5+0.5)*w) + 'px';
+    el.style.top = ((-v.y*0.5+0.5)*h) + 'px';
+  });
+  EDGES.forEach((e, i) => {
+    const info = edgeLabels[i];
+    if (!info) return;
+    const v = info.mid.clone().project(camera);
+    const el = info.el;
+    if (v.z > 1){ el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.style.left = ((v.x*0.5+0.5)*w) + 'px';
+    el.style.top = ((-v.y*0.5+0.5)*h) + 'px';
+  });
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+  if (sceneReady && NODES.length) updateLabelPositions();
+}
+
+/* ============================================================
+   2D UI RENDERING
+   ============================================================ */
+function renderLog(){
+  const container = $('log');
+  container.innerHTML = '';
+  steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'log-item' + (i === cursor ? ' active' : '');
+    let text;
+    if (s.type === 'extract') text = `extract (${s.d}, ${s.u}) → settle dist[${s.u}] = ${s.d}`;
+    else if (s.type === 'stale') text = `extract (${s.d}, ${s.u}) → already visited, stale entry, skip`;
+    else text = `relax ${s.u}→${s.v} (w=${s.w}): dist[${s.u}]+${s.w} < dist[${s.v}] → dist[${s.v}] ← ${s.newDist}, prev[${s.v}] ← ${s.u}`;
+    div.innerHTML = `<span class="n">#${i+1}</span>${text}`;
+    container.appendChild(div);
+  });
+}
+
+function renderFormula(){
+  const state = cursor >= 0 ? steps[cursor] : null;
+  const f = $('formula');
+  if (!state){ f.textContent = 'Load a graph and step through to see EXTRACT_MIN and relaxations happen.'; return; }
+  if (state.type === 'extract'){
+    f.innerHTML = `d, u ← EXTRACT_MIN(Q)  →  (<span class="v">${state.d}</span>, <span class="v">${state.u}</span>)\nu ∉ visited → <span class="r">ADD ${state.u} to visited</span>, dist[${state.u}] locked at ${state.d}`;
+  } else if (state.type === 'stale'){
+    f.innerHTML = `d, u ← EXTRACT_MIN(Q)  →  (${state.d}, ${state.u})\n${state.u} <span class="k">already in visited</span> — stale queue entry from an earlier relax, CONTINUE`;
+  } else {
+    f.innerHTML = `neighbor ${state.v} of ${state.u}, edge weight w=${state.w}:\ndist[${state.u}] + w = ${state.dist[state.u]} + ${state.w} < dist[${state.v}]  → <span class="r">true</span>\ndist[${state.v}] ← <span class="v">${state.newDist}</span>,  prev[${state.v}] ← ${state.u},  INSERT (${state.newDist}, ${state.v}) into Q`;
+  }
+}
+
+function renderPathBox(){
+  const state = cursor >= 0 ? steps[cursor] : null;
+  const box = $('pathBox');
+  if (!state){ box.textContent = '—'; return; }
+  const path = reconstructPath(state.prev, SOURCE, TARGET);
+  if (path.length === 0){
+    box.innerHTML = `node ← ${TARGET}\n… walking prev[] doesn't reach ${SOURCE} yet\n<span class="k">path[0] ≠ source → RETURN []  (no path found so far)</span>`;
+  } else {
+    const dist = state.dist[TARGET];
+    box.innerHTML = `path ← <span class="p">${path.join(' → ')}</span>\npath[0] = ${SOURCE} = source → <span class="r">RETURN path</span>   (total distance: ${dist})`;
+  }
+}
+
+function renderPq(){
+  const state = cursor >= 0 ? steps[cursor] : null;
+  const row = $('pqRow');
+  row.innerHTML = '';
+  const list = state ? [...state.pq].sort((a,b) => a.d - b.d) : [];
+  if (list.length === 0){
+    row.innerHTML = `<span style="color:var(--dim);font-family:JetBrains Mono,monospace;font-size:12px;">${state ? 'empty' : '—'}</span>`;
+    return;
+  }
+  list.forEach((item, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'pq-chip' + (i === 0 ? ' next' : '');
+    chip.textContent = `(${item.d}, ${item.u})`;
+    row.appendChild(chip);
+  });
+}
+
+function renderTable(){
+  const state = cursor >= 0 ? steps[cursor] : null;
+  const t = $('distTable');
+  let html = '<tr><th>vertex</th><th>dist</th><th>prev</th><th>visited</th></tr>';
+  const path = state ? reconstructPath(state.prev, SOURCE, TARGET) : [];
+  NODES.forEach(n => {
+    const d = state ? state.dist[n] : Infinity;
+    const p = state ? state.prev[n] : null;
+    const vis = state ? state.visited.has(n) : false;
+    let rowCls = '';
+    if (state && state.type === 'extract' && state.u === n) rowCls = 'current';
+    else if (path.includes(n)) rowCls = 'pathrow';
+    else if (vis) rowCls = 'visited';
+    html += `<tr class="${rowCls}"><td>${n}</td><td>${d===Infinity?'∞':d}</td><td>${p===null?'—':p}</td><td>${vis?'true':'false'}</td></tr>`;
+  });
+  t.innerHTML = html;
+}
+
+function renderStats(){
+  const extracted = steps.slice(0, cursor+1).filter(s => s.type==='extract').length;
+  const relaxed = steps.slice(0, cursor+1).filter(s => s.type==='relax').length;
+  const stale = steps.slice(0, cursor+1).filter(s => s.type==='stale').length;
+  $('statExtract').textContent = cursor>=0 ? extracted : '—';
+  $('statRelax').textContent = cursor>=0 ? relaxed : '—';
+  $('statStale').textContent = cursor>=0 ? stale : '—';
+}
+
+function renderBanner(){
+  const banner = $('banner');
+  const done = cursor === steps.length - 1 && cursor >= 0;
+  if (!done){ banner.classList.remove('show','ok','no'); return; }
+  const state = steps[cursor];
+  const path = reconstructPath(state.prev, SOURCE, TARGET);
+  banner.classList.add('show');
+  if (path.length){
+    banner.className = 'banner show ok';
+    banner.textContent = `✓ Done — shortest path ${SOURCE} → ${TARGET}: ${path.join(' → ')} (distance ${state.dist[TARGET]}).`;
+  } else {
+    banner.className = 'banner show no';
+    banner.textContent = `✕ Done — no path exists from ${SOURCE} to ${TARGET}.`;
+  }
+}
+
+function renderAll(){
+  applyGraphState();
+  renderFormula();
+  renderPathBox();
+  renderPq();
+  renderTable();
+  renderStats();
+  renderBanner();
+  renderLog();
+}
+
+/* ============================================================
+   STEPPING / AUTO-PLAY
+   ============================================================ */
+function stepForward(){
+  if (cursor >= steps.length - 1) return false;
+  try{
+    cursor++;
+    renderAll();
+    return cursor < steps.length - 1;
+  } catch(err){
+    console.error('Step render failed:', err);
+    const note = $('loadNote');
+    note.style.color = 'var(--red)';
+    note.textContent = '⚠ Something went wrong while stepping — try Reset or reload the page.';
+    return false;
+  }
+}
+function stopAuto(){ clearInterval(autoTimer); autoTimer = null; $('autoBtn').textContent = 'Auto-play ▸'; }
+function toggleAuto(){
+  if (autoTimer){ stopAuto(); return; }
+  if (steps.length === 0) return;
+  $('autoBtn').textContent = 'Pause ❚❚';
+  autoTimer = setInterval(() => { if (!stepForward()) stopAuto(); }, 750);
+}
+$('stepBtn').onclick = stepForward;
+$('resetBtn').onclick = () => { cursor = -1; renderAll(); };
+$('autoBtn').onclick = toggleAuto;
+
+/* ============================================================
+   LOAD / GRAPH SETUP
+   ============================================================ */
+function populateSelects(){
+  const s = $('sourceSel'), t = $('targetSel');
+  s.innerHTML = NODES.map(n => `<option value="${n}">${n}</option>`).join('');
+  t.innerHTML = NODES.map(n => `<option value="${n}">${n}</option>`).join('');
+  if (NODES.length > 1) t.value = NODES[NODES.length-1];
+}
+
+function loadGraph(){
+  const note = $('loadNote');
+  try{
+    DIRECTED = $('directedChk').checked;
+    const {nodes, edges} = parseGraph($('edgesIn').value, DIRECTED);
+    NODES = nodes; EDGES = edges;
+    ADJ = buildAdj(NODES, EDGES, DIRECTED);
+
+    populateSelects();
+    SOURCE = $('sourceSel').value;
+    TARGET = $('targetSel').value;
+
+    buildGraphObjects();
+    recomputeSteps();
+    stopAuto();
+    renderAll();
+
+    note.style.color = 'var(--muted)';
+    note.textContent = `Loaded ${NODES.length} vertices, ${EDGES.length} edges${DIRECTED ? ' (directed)' : ' (undirected)'}.`;
+  } catch(err){
+    note.style.color = 'var(--red)';
+    note.textContent = '⚠ ' + err.message;
+  }
+}
+
+function recomputeSteps(){
+  steps = computeDijkstraSteps(NODES, ADJ, SOURCE);
+  cursor = -1;
+}
+
+$('sourceSel').addEventListener('change', () => { SOURCE = $('sourceSel').value; recomputeSteps(); stopAuto(); renderAll(); });
+$('targetSel').addEventListener('change', () => { TARGET = $('targetSel').value; renderAll(); });
+$('directedChk').addEventListener('change', loadGraph);
+
+function randomGraph(){
+  const n = 5 + Math.floor(Math.random()*3);
+  const letters = 'ABCDEFGH'.slice(0, n).split('');
+  const edges = [];
+  const seen = new Set();
+  const key = (a,b) => a<b ? a+'-'+b : b+'-'+a;
+  for (let i = 1; i < n; i++){
+    const j = Math.floor(Math.random()*i);
+    const e = {u:letters[j], v:letters[i], w:1+Math.floor(Math.random()*15)};
+    edges.push(e); seen.add(key(e.u,e.v));
+  }
+  const extra = Math.max(1, Math.floor(n*0.7));
+  for (let k = 0; k < extra; k++){
+    const a = letters[Math.floor(Math.random()*n)], b = letters[Math.floor(Math.random()*n)];
+    if (a===b || seen.has(key(a,b))) continue;
+    seen.add(key(a,b));
+    edges.push({u:a, v:b, w:1+Math.floor(Math.random()*15)});
+  }
+  $('edgesIn').value = edges.map(e => `${e.u} ${e.v} ${e.w}`).join('\n');
+  loadGraph();
+}
+$('loadBtn').onclick = loadGraph;
+$('randomBtn').onclick = randomGraph;
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function showFatalError(msg){
+  const wrap = document.querySelector('.wrap');
+  const div = document.createElement('div');
+  div.className = 'panel';
+  div.style.borderColor = 'var(--red)';
+  div.innerHTML = `<h3 class="pt" style="color:var(--red);">Something went wrong</h3>` +
+    `<div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red);line-height:1.6;">${msg}</div>`;
+  const h1 = wrap.querySelector('h1');
+  h1.insertAdjacentElement('afterend', div);
+}
+
+function boot(){
+  if (typeof THREE === 'undefined' || window.__threeFailed){
+    showFatalError("Couldn't load the 3D graphics library (Three.js) from the CDN. Check your internet connection, then reload the page.");
+    return;
+  }
+  try{
+    initScene();
+    loadGraph();
+  } catch(err){
+    showFatalError('Failed to start the 3D scene: ' + err.message + '. Try reloading the page — if it keeps happening, your browser may not support WebGL.');
+  }
+}
+
+window.addEventListener('error', e => {
+  console.error('Unhandled error:', e.error || e.message);
+});
+
+boot();
+</script>
+</body>
+</html>
